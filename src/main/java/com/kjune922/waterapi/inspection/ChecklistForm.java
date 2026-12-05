@@ -13,17 +13,24 @@ import java.util.*;
 @Getter
 @Setter
 public class ChecklistForm {
-    @NotNull private Long facilityId;
-    @NotNull private FacilityType recordedType;
-    @NotNull private Integer formVersion;
+
+    @NotNull
+    private Long facilityId;
+    @NotNull
+    private FacilityType recordedType;
+    @NotNull
+    private Integer formVersion;
+
     @NotNull(message = "점검 일자를 입력해 주세요.")
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate inspectionDate;
+
     @NotBlank(message = "점검자 이름을 입력해 주세요.")
     @Size(max = 50) private String inspectorName;
     @Size(max = 2000) private String notes;
     @Size(max = 2000) private String actionTaken;
     private Map<String, ObservationResult> results = new LinkedHashMap<>();
+
     private Map<String, String> reasons = new LinkedHashMap<>();
 
     public void validateItems(List<ChecklistItem> items, Errors errors) {

@@ -27,7 +27,7 @@ public class AiAnalysis {
     private String summary;
 
     @Column(nullable = false, length = 100)
-    private String abnormalityType;
+    private String abnormalityType; // 비정상 유형
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -42,7 +42,7 @@ public class AiAnalysis {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     @ColumnDefault("'PENDING_REVIEW'")
-    private AnalysisReviewStatus reviewStatus = AnalysisReviewStatus.PENDING_REVIEW;
+    private AnalysisReviewStatus reviewStatus = AnalysisReviewStatus.PENDING_REVIEW; // 검토 대기
 
     @Column(length = 500)
     private String confirmedSummary;

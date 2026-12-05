@@ -65,13 +65,20 @@ public class InspectionReportController {
                 "inspectorName", "notes", "actionTaken", "results[*]", "reasons[*]");
     }
 
+    /**
+     * ex) GET /inspections/new/3  같은 요청을 받는 메소드임
+     * URL의 3은 @PathVariable을 통해 facilityID로 들어온다
+     */
     @GetMapping("/new/{facilityId}")
     public String checklistForm(@PathVariable Long facilityId, Model model) {
+
         Facility facility = facilityService.findFacility(facilityId);
+
         ChecklistForm form = new ChecklistForm();
         form.setFacilityId(facilityId);
         form.setRecordedType(facility.getFacilityType());
         form.setFormVersion(ChecklistItem.VERSION);
+
         model.addAttribute("checklist", form);
         return checklistView(model, facility, ChecklistItem.forType(facility.getFacilityType()));
     }
@@ -80,6 +87,7 @@ public class InspectionReportController {
     public String createChecklist(@PathVariable Long facilityId,
                                   @Validated @ModelAttribute("checklist") ChecklistForm form,
                                   BindingResult errors, HttpServletRequest request, Model model) {
+
         Facility facility = facilityService.findFacility(facilityId);
         // 작성 중 시설 유형이 바뀌어도 오류 화면에서는 제출한 양식과 답변을 보여 준다.
         var type = form.getRecordedType() == null ? facility.getFacilityType() : form.getRecordedType();
@@ -110,9 +118,11 @@ public class InspectionReportController {
     }
 
     private String checklistView(Model model, Facility facility, List<ChecklistItem> items) {
+
         model.addAttribute("facility", facility);
         model.addAttribute("items", items);
         model.addAttribute("resultChoices", ObservationResult.values());
+
         return "inspections/checklist";
     }
 
