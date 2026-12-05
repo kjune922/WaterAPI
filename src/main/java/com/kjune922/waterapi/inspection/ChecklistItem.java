@@ -11,7 +11,7 @@ public record ChecklistItem(String code, String label) {
     public static final int VERSION = 1;
 
     public static List<ChecklistItem> forType(FacilityType type) {
-        var leak = new ChecklistItem("LEAK", "누수"); // 귀찮아서 var씀 ㅋ
+        var leak = new ChecklistItem("LEAK", "누수"); // var활용
         return switch (type) {
             case PUMP -> List.of(leak, new ChecklistItem("POWER_CONNECTION", "전원 연결"),
                     new ChecklistItem("ROTATION", "회전"), new ChecklistItem("COVER", "보호커버 상태"));
