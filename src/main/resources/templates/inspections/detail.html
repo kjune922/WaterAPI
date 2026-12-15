@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>점검일지 상세 · WaterAPI</title>
+    <title>점검일지 상세 - WaterAPI</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
 <body>
@@ -30,7 +30,7 @@
         <div><dt>점검 일자</dt><dd th:text="${inspection.inspectionDate}"></dd></div>
     </dl>
     <div th:if="${inspection.checklist}">
-        <p>점검자 (직접 입력) · <span th:text="${inspection.inspectorName}"></span></p>
+        <p>점검자 (직접 입력), <span th:text="${inspection.inspectorName}"></span></p>
         <dl class="reading">
             <th:block th:each="answer : ${inspection.answers}">
                 <dt th:text="${answer.label}"></dt>

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>점검표 작성 · WaterAPI</title>
+    <title>점검표 작성 - WaterAPI</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
 <body>
@@ -13,7 +13,7 @@
 <form class="panel edit-form" method="post" th:object="${checklist}"
       th:action="${inspectionId == null} ? @{/inspections/new/{id}(id=${facility.id})} : @{/inspections/{id}/checklist(id=${inspectionId})}">
     <h2 th:text="${facility.name}"></h2>
-    <p><span th:text="*{recordedType}"></span> 점검표 · 버전 <span th:text="*{formVersion}"></span></p>
+    <p><span th:text="*{recordedType}"></span> 점검표, 버전 <span th:text="*{formVersion}"></span></p>
     <a th:if="${inspectionId == null}" th:href="@{/inspections/new}"
        onclick="return confirm('작성 중인 값을 비우고 시설을 다시 선택할까요?')">시설 다시 선택</a>
     <p th:if="${inspectionId != null}">수정하면 기존 분석과 확정본이 함께 삭제됩니다.</p>

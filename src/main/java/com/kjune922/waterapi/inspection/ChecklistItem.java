@@ -15,11 +15,11 @@ public record ChecklistItem(String code, String label) {
         return switch (type) {
             case PUMP -> List.of(leak, new ChecklistItem("POWER_CONNECTION", "전원 연결"),
                     new ChecklistItem("ROTATION", "회전"), new ChecklistItem("COVER", "보호커버 상태"));
-            case PIPE -> List.of(new ChecklistItem("CRACK", "균열·파손"), leak,
-                    new ChecklistItem("NOISE", "소음·진동 상태"));
+            case PIPE -> List.of(new ChecklistItem("CRACK", "균열 및 파손"), leak,
+                    new ChecklistItem("NOISE", "소음 및 진동 상태"));
             case VALVE -> List.of(new ChecklistItem("DAMAGE", "외관 손상"), leak,
                     new ChecklistItem("OPERATION", "개폐 작동 상태"));
-            case WATER_QUALITY_SENSOR -> List.of(new ChecklistItem("CONTAMINATION", "외관·오염"),
+            case WATER_QUALITY_SENSOR -> List.of(new ChecklistItem("CONTAMINATION", "외관 및 오염"),
                     new ChecklistItem("POWER", "전원"), new ChecklistItem("DISPLAY", "측정값 표시 상태"));
         };
     }

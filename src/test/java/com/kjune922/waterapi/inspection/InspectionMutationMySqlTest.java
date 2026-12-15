@@ -187,7 +187,7 @@ class InspectionMutationMySqlTest {
                 실시한 조치: 주변 물기 제거""";
         server.expect(requestTo("https://example.test/responses"))
                 .andExpect(jsonPath("$.input").value(expectedInput))
-                .andExpect(jsonPath("$.instructions").value(org.hamcrest.Matchers.containsString("미점검·해당 없음")))
+                .andExpect(jsonPath("$.instructions").value(org.hamcrest.Matchers.containsString("미점검 및 해당 없음")))
                 .andExpect(jsonPath("$.instructions").value(org.hamcrest.Matchers.not(
                         org.hamcrest.Matchers.containsString(form.getNotes()))))
                 .andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));

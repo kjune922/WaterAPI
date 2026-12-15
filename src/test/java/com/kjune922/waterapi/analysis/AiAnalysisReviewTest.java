@@ -122,7 +122,7 @@ class AiAnalysisReviewTest {
                         .param("abnormalityType", "누수").param("recommendedAction", "연결부 확인"))
                 .andExpect(redirectedUrl(detail));
         mvc.perform(get(detail))
-                .andExpect(content().string(containsString("사용자 검토·확정 완료")))
+                .andExpect(content().string(containsString("사용자 검토 및 확정 완료")))
                 .andExpect(content().string(containsString("현장 확인 완료")));
     }
 
