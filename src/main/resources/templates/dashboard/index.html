@@ -68,6 +68,40 @@
         </ul>
     </section>
 </div>
+<section class="panel ai-accuracy" aria-labelledby="ai-accuracy-title">
+    <h2 id="ai-accuracy-title">AI 판단 검증</h2>
+    <p class="ai-accuracy-note">검토자가 확정한 등급을 정답으로 보고, AI가 처음 매긴 등급과 비교합니다.</p>
+    <p th:unless="${aiAccuracy.hasData()}" class="ai-accuracy-empty">아직 검토자가 확정한 분석 결과가 없습니다.</p>
+    <th:block th:if="${aiAccuracy.hasData()}">
+    <ul class="counts">
+        <li><span>비교한 건수</span><strong th:text="${aiAccuracy.confirmedCount}"></strong></li>
+        <li><span>일치율</span><strong th:text="${aiAccuracy.matchRate()} + '%'"></strong></li>
+        <li><span>과소평가율 (AI가 더 낮게 봄)</span><strong th:text="${aiAccuracy.underRate()} + '%'"></strong></li>
+        <li><span>과대평가율 (AI가 더 높게 봄)</span><strong th:text="${aiAccuracy.overRate()} + '%'"></strong></li>
+        <li><span>AI가 놓친 위험 건</span>
+            <strong th:text="${aiAccuracy.missedWarningCount} + ' / ' + ${aiAccuracy.confirmedWarningCount()}"></strong></li>
+    </ul>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="AI 등급과 확정 등급 비교 표">
+    <table class="accuracy-table">
+        <caption>행은 AI 등급, 열은 검토자 확정 등급</caption>
+        <thead>
+        <tr>
+            <th scope="col">AI \ 확정</th>
+            <th scope="col" th:each="level : ${aiAccuracy.levels()}" th:text="${level.description}"></th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="ai : ${aiAccuracy.levels()}">
+            <th scope="row" th:text="${ai.description}"></th>
+            <td th:each="human : ${aiAccuracy.levels()}"
+                th:classappend="${ai == human} ? 'match' : (${ai.ordinal() < human.ordinal()} ? 'under' : 'over')"
+                th:text="${aiAccuracy.count(ai, human)}"></td>
+        </tr>
+        </tbody>
+    </table>
+    </div>
+    </th:block>
+</section>
 </main>
 </body>
 </html>

@@ -1,5 +1,6 @@
 package com.kjune922.waterapi.analysis;
 
+import com.kjune922.waterapi.dashboard.RiskPairCount;
 import com.kjune922.waterapi.domain.RiskLevel;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -9,6 +10,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 public interface AiAnalysisRepository extends JpaRepository<AiAnalysis, Long> {
@@ -50,4 +52,13 @@ public interface AiAnalysisRepository extends JpaRepository<AiAnalysis, Long> {
     long countByReviewStatusAndConfirmedRiskLevel(AnalysisReviewStatus status, RiskLevel riskLevel);
 
     long countByReviewStatus(AnalysisReviewStatus status);
+
+    // AI 등급과 검토자 확정 등급을 조합별로 센다 (AI 검증 지표용)
+    @Query("""
+            select new com.kjune922.waterapi.dashboard.RiskPairCount(a.riskLevel, a.confirmedRiskLevel, count(a))
+            from AiAnalysis a
+            where a.reviewStatus = CONFIRMED
+            group by a.riskLevel, a.confirmedRiskLevel
+            """)
+    List<RiskPairCount> countConfirmedRiskPairs();
 }

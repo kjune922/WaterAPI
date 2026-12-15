@@ -48,4 +48,9 @@ public class DashboardService {
                 )
         );
     }
+
+    // AI 판단과 검토자 판단을 비교한 지표
+    public AiAccuracySummary getAiAccuracy() {
+        return AiAccuracySummary.from(aiAnalysisRepository.countConfirmedRiskPairs());
+    }
 }
