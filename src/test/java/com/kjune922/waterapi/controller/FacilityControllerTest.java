@@ -5,13 +5,16 @@ import com.kjune922.waterapi.facility.FacilityType;
 import com.kjune922.waterapi.facility.FacilityService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import com.kjune922.waterapi.security.SecurityConfig;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
@@ -23,7 +26,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 
 @WebMvcTest(FacilityController.class)
-@AutoConfigureMockMvc(addFilters = false) // 로그인, 권한은 SecurityAccessTest에서 따로 검사
+@Import(SecurityConfig.class) // 실제 보안 설정을 그대로 켜고 테스트
+@WithMockUser(roles = "ADMIN") // 컨트롤러 동작을 보는 테스트라 모든 권한이 있는 관리자로 로그인
 class FacilityControllerTest {
 
     @Autowired
@@ -60,7 +64,7 @@ class FacilityControllerTest {
 
     @Test
     void 시설을_등록한다() throws Exception {
-        mockMvc.perform(post("/facilities")
+        mockMvc.perform(post("/facilities").with(csrf())
                         .param("name", "2번 펌프")
                         .param("facilityType", "PUMP")
                         .param("location", "청주 정수장"))
@@ -76,7 +80,7 @@ class FacilityControllerTest {
 
     @Test
     void 잘못된_입력이면_시설을_등록하지_않는다() throws Exception {
-        mockMvc.perform(post("/facilities")
+        mockMvc.perform(post("/facilities").with(csrf())
                         .param("name", "")
                         .param("facilityType", "")
                         .param("location", ""))

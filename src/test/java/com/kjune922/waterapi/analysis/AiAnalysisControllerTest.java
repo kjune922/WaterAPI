@@ -4,7 +4,9 @@ import com.kjune922.waterapi.domain.RiskLevel;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import com.kjune922.waterapi.security.SecurityConfig;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -20,7 +22,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
 @WebMvcTest(AiAnalysisController.class)
-@AutoConfigureMockMvc(addFilters = false) // 로그인, 권한은 SecurityAccessTest에서 따로 검사
+@Import(SecurityConfig.class) // 실제 보안 설정을 그대로 켜고 테스트
+@WithMockUser(roles = "ADMIN") // 컨트롤러 동작을 보는 테스트라 모든 권한이 있는 관리자로 로그인
 class AiAnalysisControllerTest {
 
     @Autowired

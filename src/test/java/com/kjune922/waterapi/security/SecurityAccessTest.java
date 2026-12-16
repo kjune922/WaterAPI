@@ -61,12 +61,12 @@ class SecurityAccessTest {
     }
 
     @Test
-    @WithUserDetails("reviewer1")
+    @WithUserDetails("inspector1")
     void 로그인하면_상단에_이름과_역할이_보인다() throws Exception {
         mvc.perform(get("/"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("박검토")))
-                .andExpect(content().string(containsString("검토자")))
+                .andExpect(content().string(containsString("김점검")))
+                .andExpect(content().string(containsString("점검자")))
                 .andExpect(content().string(containsString("로그아웃")));
     }
 
@@ -88,19 +88,20 @@ class SecurityAccessTest {
     }
 
     @Test
-    @WithUserDetails("reviewer1")
-    void 검토자는_점검일지를_작성할_수_없다() throws Exception {
+    @WithUserDetails("inspector1")
+    void 점검자는_점검일지_작성_화면을_열_수_있다() throws Exception {
         mvc.perform(get("/inspections/new"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isOk());
     }
 
     @Test
     @WithUserDetails("inspector1")
-    void 점검자는_AI_분석_결과를_확정할_수_없다() throws Exception {
-        mvc.perform(post("/inspections/1/analysis/1/confirm").with(csrf())
+    void 점검자는_AI_분석_결과_확정_주소에_들어갈_수_있다() throws Exception {
+        // 권한 검사는 통과하고(403 아님), 없는 분석이라 404가 나와야 한다
+        mvc.perform(post("/inspections/999999/analysis/999999/confirm").with(csrf())
                         .param("summary", "요약").param("riskLevel", "NORMAL")
                         .param("abnormalityType", "없음").param("recommendedAction", "관찰"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isNotFound());
     }
 
     @Test

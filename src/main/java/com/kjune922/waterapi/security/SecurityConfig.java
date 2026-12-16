@@ -13,8 +13,7 @@ import org.springframework.security.web.SecurityFilterChain;
  * 로그인과 주소(URL)별 권한 설정.
  *
  * 역할별로 할 수 있는 일
- * - 점검자(INSPECTOR): 점검일지 작성
- * - 검토자(REVIEWER): AI 분석 결과 확정
+ * - 점검자(INSPECTOR): 점검일지 작성, AI 분석, 결과 검토와 확정
  * - 관리자(ADMIN): 시설 등록, 수정, 삭제 + 모든 기능
  *
  * 여기서는 "이 역할이 이 주소에 들어올 수 있는가"만 검사한다.
@@ -39,9 +38,9 @@ public class SecurityConfig {
                         // 점검일지 작성: 점검자, 관리자
                         .requestMatchers("/inspections/new", "/inspections/new/**").hasAnyRole("INSPECTOR", "ADMIN")
 
-                        // AI 분석 결과 확정: 검토자, 관리자
+                        // AI 분석 결과 확정: 점검자, 관리자
                         .requestMatchers(HttpMethod.POST, "/inspections/*/analysis/*/confirm")
-                        .hasAnyRole("REVIEWER", "ADMIN")
+                        .hasAnyRole("INSPECTOR", "ADMIN")
 
                         // 나머지는 로그인만 하면 됨
                         .anyRequest().authenticated()

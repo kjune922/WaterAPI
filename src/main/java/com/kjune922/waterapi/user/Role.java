@@ -5,13 +5,12 @@ import lombok.RequiredArgsConstructor;
 
 /**
  * 사용자 역할.
- * 점검자는 점검일지를 쓰고, 검토자는 AI 분석 결과를 확정하고, 관리자는 시설을 관리한다.
+ * 점검자는 점검일지 작성, AI 분석, 결과 검토와 확정까지 하고, 관리자는 시설을 관리한다.
  */
 @Getter
 @RequiredArgsConstructor
 public enum Role {
     INSPECTOR("점검자"),
-    REVIEWER("검토자"),
     ADMIN("관리자");
 
     private final String description;

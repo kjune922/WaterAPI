@@ -35,7 +35,6 @@ public class DemoUserInitializer implements ApplicationRunner {
     static final List<DemoUser> DEMO_USERS = List.of(
             new DemoUser("inspector1", "김점검", Role.INSPECTOR),
             new DemoUser("inspector2", "이점검", Role.INSPECTOR),
-            new DemoUser("reviewer1", "박검토", Role.REVIEWER),
             new DemoUser("admin", "관리자", Role.ADMIN)
     );
 
