@@ -1,37 +1,84 @@
-# WaterAPI | 시설 점검과 AI 분석
+# WaterAPI
 
-상하수도 시설과 점검일지를 관리하는 개인 웹 프로젝트입니다. 펌프·배관·밸브·수질 센서별로 현장에서 관찰한 항목을 기록합니다. 사용자는 AI 제안을 점검 원문과 비교한 뒤 그대로 확정하거나 수정해 확정할 수 있습니다.
+상하수도 시설의 점검일지를 AI가 분석하고, 점검자가 원문과 비교해 확정하는 웹 서비스입니다. 혼자 만든 개인 프로젝트입니다.
 
-**Java 17 · Spring Boot 4.1 · Spring Data JPA · Thymeleaf · MySQL · Flyway · OpenAI · Docker · AWS**
+**Java 17, Spring Boot 4.1, Spring Data JPA, Thymeleaf, MySQL, Flyway, OpenAI API, Docker, AWS**
 
-## 전체 흐름
+## 주요 기능
+
+- 펌프, 배관, 밸브, 수질 센서마다 다른 점검표로 일지 작성
+- 저장한 점검 내용을 AI로 분석해 위험도와 권장 조치 제안
+- 점검자가 AI 제안을 그대로 확정하거나 수정해서 확정
+- 확정된 위험도를 기준으로 목록 조회와 대시보드 집계
 
 ```mermaid
-flowchart TD
-    A["시설 선택"] --> B["유형별 점검표 작성"]
-    B --> C["저장한 항목·사유·특이사항·조치로 AI 분석"]
-    C --> D["AI 원본 저장 · 사용자 검토 대기"]
-    D --> E["점검 원문과 AI 제안 비교"]
-    E --> F["그대로 또는 수정 후 확정"]
-    F --> G["사용자 확정 위험도로 목록·대시보드 조회"]
-    B --> H["일지 수정 · 기존 분석과 확정본 삭제"]
-    H -- "다시 분석 요청" --> C
+flowchart LR
+    A["점검표 작성"] --> B["AI 분석"]
+    B --> C["점검자 검토"]
+    C --> D["확정"]
+    D --> E["목록, 대시보드"]
+    A -- "일지 수정 시 기존 분석 삭제" --> B
 ```
 
-## 문제와 해결, 확인 결과
+## 만들면서 해결한 문제
 
-| 문제 | 해결 | 확인 결과 |
-| --- | --- | --- |
-| 검토 중 값을 바꾸면 AI가 처음 제안한 내용을 잃을 수 있습니다. | AI 원본을 보존하고 사용자 확정본과 확정 시각을 별도로 저장합니다. 목록은 대기일 때 AI 제안, 확정 후에는 사용자 위험도로 표시·필터링합니다. 대시보드의 위험도 집계에는 확정본만 포함합니다. | PR #3 병합 전, 사용자가 집 PC의 `feature/analysis-review`에서 그대로 확정과 위험도·권장 조치 변경 후 확정을 직접 실행하고 화면을 공유했습니다. |
-| 같은 분석에 확정 요청이 두 번 들어올 수 있습니다. | 점검일지와 분석 ID가 맞고 검토 대기인 경우에만 확정합니다. | MySQL에 동시에 보낸 두 요청 중 하나만 성공했습니다. |
-| 일지를 수정하면 이전 분석과 확정본의 근거가 달라집니다. | 일지 수정과 기존 분석 행 삭제를 한 트랜잭션으로 처리합니다. | 수정에 성공하면 원본과 확정본이 함께 사라졌고, 삭제 실패 시에는 일지와 확정본이 모두 보존됐습니다. |
-| AI 응답을 기다리는 동안 일지 내용이 달라질 수 있습니다. | 저장 직전에 일지 행을 잠그고 분석을 시작할 때의 수정 번호를 확인합니다. | 임시 MySQL에서 수정 후 도착한 응답이 저장되지 않았고, 먼저 저장된 분석은 다음 일지 수정 때 삭제됐습니다. |
-| 점검 목록에서 시설 이름을 건별로 조회했습니다. | `EntityGraph`로 점검일지와 시설을 함께 조회합니다. | 점검일지 30건 중 첫 10건을 읽을 때 SQL 실행 횟수가 12회에서 2회로 줄었습니다. |
+### 1. AI 응답을 기다리는 동안 일지가 바뀌는 문제
 
-병합 후에는 사용자가 로컬 `main`을 업데이트하고 작업 트리와 커밋을 확인했습니다.
+분석 도중 일지를 수정하면, 수정 전 내용으로 만든 분석이 새 일지에 붙을 수 있었습니다. 그렇다고 응답이 올 때까지 일지를 잠그면 그동안 수정을 할 수 없습니다.
 
-현재 사용자 인증, 담당자별 확정 기록, 확정본 직접 정정은 지원하지 않습니다. [구현 설명](docs/README.md) · [개발·CI 검증 결과와 AWS 실습 기록](docs/VERIFICATION.md)
+분석을 시작할 때 일지의 수정 번호를 기억해 두고, 저장하기 직전에만 일지를 잠가 번호를 비교했습니다. 번호가 다르면 저장하지 않습니다. MySQL 테스트에서 AI 응답을 늦추고 그 사이 일지를 수정했을 때 이전 분석은 저장되지 않았습니다.
 
-## 로컬에서 확인하기
+[AnalysisResultWriter](src/main/java/com/kjune922/waterapi/analysis/AnalysisResultWriter.java)
 
-Java 17에서 Windows는 `.\gradlew.bat bootRun`, Linux와 macOS는 `bash gradlew bootRun`을 실행한 뒤 브라우저에서 `http://localhost:8080`을 엽니다. 기본 설정은 H2 파일 DB와 정해진 분석값을 돌려주는 Stub을 사용하므로 API 키 없이 확인할 수 있습니다.
+### 2. 같은 분석을 동시에 확정하는 문제
+
+확정 요청이 겹치면 나중 요청이 먼저 확정한 내용을 덮어쓸 수 있습니다. 검토 대기 상태일 때만 바뀌는 UPDATE 한 문장으로 처리했습니다. 두 요청을 동시에 보내면 하나만 성공하고, 나머지는 409를 받습니다.
+
+[AiAnalysisRepository](src/main/java/com/kjune922/waterapi/analysis/AiAnalysisRepository.java)
+
+### 3. 일지를 고쳐도 예전 분석이 남는 문제
+
+일지 수정과 기존 분석 삭제를 한 트랜잭션으로 묶었습니다. 분석 삭제를 일부러 실패시켰을 때 일지도 수정 전 상태로 돌아갔습니다.
+
+[InspectionReportService](src/main/java/com/kjune922/waterapi/inspection/InspectionReportService.java)
+
+### 4. 목록을 열 때 SQL이 많이 나가는 문제
+
+점검일지마다 시설 이름을 따로 조회하고 있었습니다. `EntityGraph`로 시설을 함께 가져오게 바꿔 SQL이 12회에서 2회로 줄었습니다. 시설이 모두 다른 일지 30건 중 첫 10건을 조회한 기준입니다.
+
+[InspectionReportRepository](src/main/java/com/kjune922/waterapi/inspection/InspectionReportRepository.java)
+
+## 실행 방법
+
+Java 17이 필요합니다. 기본 설정은 H2와 고정된 분석값(Stub)을 쓰기 때문에 DB나 API 키 없이 실행됩니다.
+
+```bash
+./gradlew bootRun
+```
+
+Windows에서는 `.\gradlew.bat bootRun`을 실행하고, 브라우저에서 `http://localhost:8080`을 엽니다.
+
+MySQL로 실행하려면 `.env.example`을 `.env`로 복사해 비밀번호를 바꾼 뒤 Docker Compose를 씁니다.
+
+```bash
+docker compose up --build -d
+```
+
+## 테스트와 배포
+
+- GitHub Actions에서 일반 테스트, MySQL 테스트, Docker Compose 실행 테스트를 돌립니다.
+- Docker 이미지를 ECR에 올려 EC2에서 실행하고, 비공개 RDS MySQL에 연결해 봤습니다. 배포는 직접 했고 AWS에서는 Stub으로 분석 흐름을 시험했습니다.
+- 지금은 AWS 서버를 중지해 공개 데모가 없습니다.
+
+## 아직 없는 기능
+
+- 로그인과 권한
+- 담당자별 확정 기록
+- 확정한 내용 다시 고치기
+- AI 분석의 정확도 평가
+
+## 문서
+
+- [구현 설명](docs/README.md)
+- [테스트와 AWS 실행 결과](docs/VERIFICATION.md)
+- [AI 도구 사용 기록](docs/AI_WORKFLOW.md)

@@ -16,8 +16,6 @@ AI를 호출하기 전에 일지와 답변을 한 번에 읽고 그때의 수정
 
 Controller가 요약, 이상 유형, 위험도, 권장 조치를 입력받아 검사합니다. Service는 Repository를 통해 DB에 확정을 요청합니다. AI가 생성한 네 값은 그대로 두고, 같은 분석 행에 사용자가 확정한 네 값과 시각을 저장합니다. [확정 서비스](../src/main/java/com/kjune922/waterapi/analysis/AiAnalysisService.java)
 
-PR #3 병합 전 사용자는 집 PC의 `feature/analysis-review`에서 AI 제안을 그대로 확정한 경우와 위험도·권장 조치를 바꿔 확정한 경우의 화면을 공유했습니다. 병합 후에는 로컬 `main`을 업데이트하고 작업 트리와 커밋을 확인했습니다.
-
 ## 두 요청이 동시에 도착하면 어떻게 되나요?
 
 DB가 값을 쓰는 순간에 점검일지 ID, 분석 ID, ‘검토 대기’ 상태를 함께 확인합니다. 첫 요청이 한 행을 ‘확정’으로 바꾸면 다음 요청이 바꿀 행은 0개입니다. 이미 확정된 분석에는 409로 응답합니다. 일지를 수정하고 재분석한 뒤 예전 화면에서 확정해도 분석 ID가 달라 새 분석에 덮어쓸 수 없습니다. [조건부 갱신 코드](../src/main/java/com/kjune922/waterapi/analysis/AiAnalysisRepository.java)
