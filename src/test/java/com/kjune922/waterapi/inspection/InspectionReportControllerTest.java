@@ -136,7 +136,7 @@ class InspectionReportControllerTest {
         mockMvc.perform(post("/inspections/1/analysis").session(session))
                 .andExpect(redirectedUrl("/inspections/1"));
         mockMvc.perform(get("/inspections/1").session(session))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("AI 분석 실패 · 다시 시도해 주세요")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("AI 분석 실패!! 다시 시도해 주세요")))
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("검토 결과 확정"))));
         mockMvc.perform(get("/inspections/1").session(session))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("AI 분석 전")));
