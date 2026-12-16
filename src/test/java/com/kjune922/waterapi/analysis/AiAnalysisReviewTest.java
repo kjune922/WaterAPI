@@ -18,6 +18,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -29,12 +30,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.not;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@WithMockUser(roles = "ADMIN") // 화면 요청은 로그인이 필요해서 관리자로 로그인한 상태로 테스트
 class AiAnalysisReviewTest {
     @Autowired MockMvc mvc;
     @Autowired FacilityRepository facilities;
@@ -181,7 +184,7 @@ class AiAnalysisReviewTest {
 
     @Test
     void 다른_점검일지_ID로_확정할_수_없다() throws Exception {
-        mvc.perform(post("/inspections/{id}/analysis/{analysisId}/confirm", inspection.getId() + 1, original.getId())
+        mvc.perform(post("/inspections/{id}/analysis/{analysisId}/confirm", inspection.getId() + 1, original.getId()).with(csrf())
                         .param("summary", "요약").param("riskLevel", "NORMAL")
                         .param("abnormalityType", "없음").param("recommendedAction", "관찰"))
                 .andExpect(status().isNotFound());
@@ -198,6 +201,6 @@ class AiAnalysisReviewTest {
     }
 
     private MockHttpServletRequestBuilder confirmRequest() {
-        return post("/inspections/{id}/analysis/{analysisId}/confirm", inspection.getId(), original.getId());
+        return post("/inspections/{id}/analysis/{analysisId}/confirm", inspection.getId(), original.getId()).with(csrf());
     }
 }
