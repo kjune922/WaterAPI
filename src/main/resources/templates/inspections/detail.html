@@ -121,6 +121,10 @@
             <dt>위험도</dt><dd><span class="badge" th:classappend="${analysis.confirmedRiskLevel}" th:text="${analysis.confirmedRiskLevel.description}"></span></dd>
             <dt>권장 조치</dt><dd><span th:text="${analysis.confirmedRecommendedAction}"></span></dd>
             <dt>확정 시각</dt><dd th:text="${#temporals.format(analysis.confirmedAt, 'yyyy-MM-dd HH:mm:ss')}"></dd>
+            <dt>확정한 사람</dt>
+            <dd th:if="${analysis.confirmedBy != null}"
+                th:text="${analysis.confirmedBy.displayName} + ' (' + ${analysis.confirmedBy.role.description} + ')'"></dd>
+            <dd th:unless="${analysis.confirmedBy != null}">기록 없음</dd>
         </dl>
     </section>
 </div>

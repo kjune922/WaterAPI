@@ -9,6 +9,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import com.kjune922.waterapi.security.SecurityConfig;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -24,11 +27,14 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(InspectionReportController.class)
+@Import(SecurityConfig.class) // 실제 보안 설정을 그대로 켜고 테스트
+@WithMockUser(roles = "ADMIN") // 컨트롤러 동작을 보는 테스트라 모든 권한이 있는 관리자로 로그인
 class InspectionReportControllerTest {
 
     @Autowired
@@ -80,7 +86,7 @@ class InspectionReportControllerTest {
     @Test
     void 잘못된_입력이면_점검일지를_등록하지_않는다() throws Exception {
         given(facilityService.findFacility(1L)).willReturn(pump());
-        mockMvc.perform(post("/inspections/new/1").param("facilityId", "").param("recordedType", "PUMP")
+        mockMvc.perform(post("/inspections/new/1").with(csrf()).param("facilityId", "").param("recordedType", "PUMP")
                         .param("results[LEAK]", "ACTION_NEEDED").param("results[DAMAGE]", "OK"))
                 .andExpect(view().name("inspections/checklist"))
                 .andExpect(model().attributeHasFieldErrors("checklist", "facilityId", "inspectionDate",
@@ -90,7 +96,7 @@ class InspectionReportControllerTest {
     }
 
     private MockHttpServletRequestBuilder pumpRequest(String leakResult) {
-        return post("/inspections/new/1")
+        return post("/inspections/new/1").with(csrf())
                 .param("facilityId", "1").param("recordedType", "PUMP").param("formVersion", "1")
                 .param("inspectionDate", "2026-09-10").param("inspectorName", "김점검")
                 .param("results[LEAK]", leakResult).param("results[ROTATION]", "UNCHECKED")
@@ -133,7 +139,7 @@ class InspectionReportControllerTest {
         given(inspectionReportService.findDetail(1L))
                 .willReturn(new InspectionReportService.Detail(new InspectionReport(pump(), "누수 관찰", LocalDate.now()), null));
         var session = new MockHttpSession();
-        mockMvc.perform(post("/inspections/1/analysis").session(session))
+        mockMvc.perform(post("/inspections/1/analysis").with(csrf()).session(session))
                 .andExpect(redirectedUrl("/inspections/1"));
         mockMvc.perform(get("/inspections/1").session(session))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("AI 분석 실패!! 다시 시도해 주세요")))
@@ -175,7 +181,7 @@ class InspectionReportControllerTest {
 
     @Test
     void 점검일지_AI분석_요청() throws Exception {
-        mockMvc.perform(post("/inspections/1/analysis"))
+        mockMvc.perform(post("/inspections/1/analysis").with(csrf()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/inspections/1"));
 
@@ -184,7 +190,7 @@ class InspectionReportControllerTest {
 
     @Test
     void 점검일지_처리상태를_변경한다() throws Exception {
-        mockMvc.perform(post("/inspections/1/status")
+        mockMvc.perform(post("/inspections/1/status").with(csrf())
                         .param("processingStatus", "IN_PROGRESS"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/inspections/1"));

@@ -19,6 +19,13 @@
             <a th:href="@{/inspections}" th:attr="aria-current=${active == 'inspections' ? 'page' : null}">점검일지</a>
             <a th:href="@{/analyses}" th:attr="aria-current=${active == 'analyses' ? 'page' : null}">AI 분석</a>
         </nav>
+        <div class="mast-user" th:if="${loginUser != null}">
+            <span><strong th:text="${loginUser.displayName}"></strong>
+                <span class="badge" th:text="${loginUser.role.description}"></span></span>
+            <form th:action="@{/logout}" method="post">
+                <button type="submit" class="secondary">로그아웃</button>
+            </form>
+        </div>
     </div>
 </header>
 <span th:fragment="stubMode" th:if="${@environment.matchesProfiles('stub')}" class="badge">현재 모드, 테스트용 분석 (Stub)</span>

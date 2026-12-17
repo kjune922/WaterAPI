@@ -2,6 +2,7 @@ package com.kjune922.waterapi.analysis;
 
 import com.kjune922.waterapi.domain.RiskLevel;
 import com.kjune922.waterapi.inspection.InspectionReport;
+import com.kjune922.waterapi.user.AppUser;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -57,6 +58,11 @@ public class AiAnalysis {
     private String confirmedRecommendedAction;
 
     private LocalDateTime confirmedAt;
+
+    // 결과를 확정한 사람. 로그인 기능을 넣기 전에 확정된 기록은 알 수 없어서 null이다.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "confirmed_by_id")
+    private AppUser confirmedBy;
 
     public RiskLevel getDisplayRisk() {
         return reviewStatus == AnalysisReviewStatus.CONFIRMED ? confirmedRiskLevel : riskLevel;

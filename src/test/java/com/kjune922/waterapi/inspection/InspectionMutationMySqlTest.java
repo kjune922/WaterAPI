@@ -4,6 +4,7 @@ import com.kjune922.waterapi.analysis.AiAnalysis;
 import com.kjune922.waterapi.analysis.AiAnalysisConfirmForm;
 import com.kjune922.waterapi.analysis.AiAnalysisRepository;
 import com.kjune922.waterapi.analysis.AiAnalysisService;
+import com.kjune922.waterapi.user.AppUserRepository;
 import com.kjune922.waterapi.analysis.AnalysisReviewStatus;
 import com.kjune922.waterapi.client.InspectionAiClient;
 import com.kjune922.waterapi.client.OpenAiInspectionClient;
@@ -57,6 +58,7 @@ class InspectionMutationMySqlTest {
     @Autowired AiAnalysisService analyses;
     @MockitoBean InspectionAiClient client;
     @MockitoSpyBean AiAnalysisRepository analysisRepository;
+    @Autowired AppUserRepository users;
     private final InspectionAnalysisResponse response = new InspectionAnalysisResponse(
             "펌프 점검", "누수", RiskLevel.CAUTION, "연결부 확인");
 
@@ -272,7 +274,7 @@ class InspectionMutationMySqlTest {
         long id = service.registerChecklist(1L, form).getId();
         when(client.analyze(anyString())).thenReturn(response);
         AiAnalysis saved = analyses.analyzeInspection(id);
-        analyses.confirm(id, saved.getId(), AiAnalysisConfirmForm.from(saved));
+        analyses.confirm(id, saved.getId(), AiAnalysisConfirmForm.from(saved), userId("inspector1"));
         form.getReasons().put("LEAK", "수리 후 재확인");
         service.updateChecklist(id, form);
         assertThat(analysisCount(id)).isZero();
@@ -287,7 +289,7 @@ class InspectionMutationMySqlTest {
         AiAnalysis original = analyses.analyzeInspection(id);
         AiAnalysisConfirmForm confirmed = AiAnalysisConfirmForm.from(original);
         confirmed.setRiskLevel(RiskLevel.WARNING);
-        analyses.confirm(id, original.getId(), confirmed);
+        analyses.confirm(id, original.getId(), confirmed, userId("inspector1"));
         String reportSql = "select * from inspection_reports where id=?";
         String answerSql = "select * from inspection_answers where inspection_id=? order by item_order";
         String analysisSql = "select * from ai_analysis where inspection_report_id=?";
@@ -335,7 +337,7 @@ class InspectionMutationMySqlTest {
 
     private AiAnalysis confirmOriginal() {
         AiAnalysis original = analyses.findAnalysis(1L).orElseThrow();
-        analyses.confirm(1L, original.getId(), AiAnalysisConfirmForm.from(original));
+        analyses.confirm(1L, original.getId(), AiAnalysisConfirmForm.from(original), userId("inspector1"));
         AiAnalysis confirmed = analyses.findAnalysis(1L).orElseThrow();
         assertThat(confirmed.getConfirmedSummary()).isEqualTo(original.getSummary());
         assertThat(confirmed.getConfirmedAt()).isNotNull();
@@ -355,28 +357,35 @@ class InspectionMutationMySqlTest {
         CyclicBarrier start = new CyclicBarrier(2);
         ExecutorService pool = Executors.newFixedThreadPool(2);
         try {
-            Future<Boolean> first = pool.submit(() -> tryConfirm(original, "첫 번째", start));
-            Future<Boolean> second = pool.submit(() -> tryConfirm(original, "두 번째", start));
+            // 서로 다른 두 점검자가 동시에 확정한다
+            Future<Boolean> first = pool.submit(() -> tryConfirm(original, "첫 번째", userId("inspector1"), start));
+            Future<Boolean> second = pool.submit(() -> tryConfirm(original, "두 번째", userId("inspector2"), start));
             boolean firstWon = first.get(20, TimeUnit.SECONDS);
             assertThat(second.get(20, TimeUnit.SECONDS)).isNotEqualTo(firstWon);
             AiAnalysis result = analyses.findAnalysis(1L).orElseThrow();
             assertThat(result.getConfirmedSummary()).isEqualTo(firstWon ? "첫 번째" : "두 번째");
             assertThat(result.getConfirmedAt()).isNotNull();
+            // 확정 내용과 확정한 사람이 같은 요청의 것이어야 한다 (내용은 A, 사람은 B로 섞이면 안 됨)
+            assertThat(result.getConfirmedBy().getUsername()).isEqualTo(firstWon ? "inspector1" : "inspector2");
         } finally {
             pool.shutdownNow();
         }
     }
 
-    private boolean tryConfirm(AiAnalysis original, String summary, CyclicBarrier start) throws Exception {
+    private boolean tryConfirm(AiAnalysis original, String summary, Long userId, CyclicBarrier start) throws Exception {
         AiAnalysisConfirmForm form = AiAnalysisConfirmForm.from(original);
         form.setSummary(summary);
         start.await(10, TimeUnit.SECONDS);
         try {
-            analyses.confirm(1L, original.getId(), form);
+            analyses.confirm(1L, original.getId(), form, userId);
             return true;
         } catch (AlreadyConfirmedException expected) {
             return false;
         }
+    }
+
+    private Long userId(String username) {
+        return users.findByUsername(username).orElseThrow().getId();
     }
 
     private void rejectAnalysisDelete() {

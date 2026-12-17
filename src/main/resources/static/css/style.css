@@ -129,3 +129,11 @@ dd { margin: 0; }
 .accuracy-table td { text-align: center; }
 .accuracy-table td.match { font-weight: 700; }
 .accuracy-table td.under { color: #ff8a80; }
+
+/* 로그인 */
+.mast-user { margin-left: auto; display: flex; align-items: center; gap: 12px; color: var(--muted); }
+.mast-user form { margin: 0; }
+.login-form { max-width: 420px; }
+.login-info { color: var(--muted); }
+.demo-accounts { max-width: 720px; margin-top: 20px; }
+.demo-accounts table { min-width: 0; }
