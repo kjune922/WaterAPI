@@ -2,6 +2,7 @@ package com.kjune922.waterapi.analysis;
 
 import com.kjune922.waterapi.dashboard.RiskPairCount;
 import com.kjune922.waterapi.domain.RiskLevel;
+import com.kjune922.waterapi.user.AppUser;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -20,19 +21,21 @@ public interface AiAnalysisRepository extends JpaRepository<AiAnalysis, Long> {
             update AiAnalysis a
                set a.confirmedSummary = :summary, a.confirmedAbnormalityType = :abnormalityType,
                    a.confirmedRiskLevel = :riskLevel, a.confirmedRecommendedAction = :recommendedAction,
-                   a.confirmedAt = :confirmedAt, a.reviewStatus = CONFIRMED
+                   a.confirmedAt = :confirmedAt, a.confirmedBy = :confirmedBy, a.reviewStatus = CONFIRMED
              where a.inspectionReport.id = :inspectionId and a.id = :analysisId
                and a.reviewStatus = PENDING_REVIEW
             """)
     int confirmPending(Long inspectionId, Long analysisId, String summary, String abnormalityType,
-                       RiskLevel riskLevel, String recommendedAction, LocalDateTime confirmedAt);
+                       RiskLevel riskLevel, String recommendedAction, LocalDateTime confirmedAt,
+                       AppUser confirmedBy);
 
     boolean existsByIdAndInspectionReportId(Long id, Long inspectionReportId);
 
     // 이미 분석된 점검일지 인지 체크
     boolean existsByInspectionReportId(Long inspectionReportId);
 
-    // 특정 점검일지의 분석 결과 조회
+    // 특정 점검일지의 분석 결과 조회 (확정한 사람도 함께 가져온다. 상세 화면에서 이름을 보여주기 때문)
+    @EntityGraph(attributePaths = "confirmedBy")
     Optional<AiAnalysis> findByInspectionReportId(Long inspectionReportId);
 
     @EntityGraph(attributePaths = {"inspectionReport", "inspectionReport.facility"})

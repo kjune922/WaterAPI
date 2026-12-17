@@ -9,6 +9,8 @@ import com.kjune922.waterapi.exception.OpenAiAnalysisException;
 import com.kjune922.waterapi.exception.ResourceNotFoundException;
 import com.kjune922.waterapi.inspection.InspectionReport;
 import com.kjune922.waterapi.inspection.InspectionReportRepository;
+import com.kjune922.waterapi.user.AppUser;
+import com.kjune922.waterapi.user.AppUserRepository;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +35,7 @@ public class AiAnalysisService {
     private final AiAnalysisRepository aiAnalysisRepository;
     private final InspectionAiClient inspectionAiClient;
     private final AnalysisResultWriter resultWriter;
+    private final AppUserRepository appUserRepository;
 
     @Transactional(propagation = Propagation.NEVER)
     public AiAnalysis analyzeInspection(Long inspectionReportId) {
@@ -66,10 +69,19 @@ public class AiAnalysisService {
         }
     }
 
+    /**
+     * 검토 결과를 확정한다.
+     * 확정한 사람(confirmedByUserId)은 컨트롤러가 로그인 정보에서 꺼내 넘긴다. 요청 값에서 받지 않는다.
+     * 확정 내용과 확정한 사람을 UPDATE 한 문장으로 함께 저장해서, 동시에 확정해도 내용과 사람이 엇갈리지 않는다.
+     */
     @Transactional
-    public void confirm(Long inspectionId, Long analysisId, @NotNull @Valid AiAnalysisConfirmForm form) {
+    public void confirm(Long inspectionId, Long analysisId, @NotNull @Valid AiAnalysisConfirmForm form,
+                        @NotNull Long confirmedByUserId) {
+        // getReferenceById는 DB를 조회하지 않고 id만 가진 대리 객체를 만든다. UPDATE에는 id만 필요하다.
+        AppUser confirmedBy = appUserRepository.getReferenceById(confirmedByUserId);
         int changed = aiAnalysisRepository.confirmPending(inspectionId, analysisId, form.getSummary(),
-                form.getAbnormalityType(), form.getRiskLevel(), form.getRecommendedAction(), LocalDateTime.now());
+                form.getAbnormalityType(), form.getRiskLevel(), form.getRecommendedAction(), LocalDateTime.now(),
+                confirmedBy);
         if (changed == 1) {
             return;
         }

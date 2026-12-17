@@ -9,6 +9,7 @@ import com.kjune922.waterapi.exception.OpenAiAnalysisException;
 import com.kjune922.waterapi.exception.ResourceNotFoundException;
 import com.kjune922.waterapi.facility.Facility;
 import com.kjune922.waterapi.facility.FacilityService;
+import com.kjune922.waterapi.user.LoginUser;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -16,6 +17,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -229,7 +232,12 @@ public class InspectionReportController {
     @PostMapping("/{id}/analysis/{analysisId}/confirm")
     public String confirm(@PathVariable Long id, @PathVariable Long analysisId,
                           @Validated @ModelAttribute("confirmForm") AiAnalysisConfirmForm form,
-                          BindingResult errors, Model model, HttpServletResponse response) {
+                          BindingResult errors, Model model, HttpServletResponse response,
+                          @AuthenticationPrincipal LoginUser loginUser) {
+        // 주소 권한 설정에서 로그인한 점검자, 관리자만 들어오지만, 혹시 로그인 정보가 없으면 거절한다
+        if (loginUser == null) {
+            throw new AccessDeniedException("로그인 정보가 없습니다.");
+        }
         if (errors.hasErrors()) {
             var detail = inspectionReportService.findDetail(id);
             AiAnalysis analysis = detail.analysis();
@@ -244,7 +252,8 @@ public class InspectionReportController {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             return "inspections/detail";
         }
-        aiAnalysisService.confirm(id, analysisId, form);
+        // 확정한 사람은 폼 값이 아니라 로그인 정보에서 가져온다 (사용자가 바꿔치기할 수 없음)
+        aiAnalysisService.confirm(id, analysisId, form, loginUser.getId());
         return "redirect:/inspections/" + id;
     }
 

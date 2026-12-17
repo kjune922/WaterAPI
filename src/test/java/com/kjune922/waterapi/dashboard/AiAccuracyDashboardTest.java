@@ -9,6 +9,7 @@ import com.kjune922.waterapi.facility.FacilityRepository;
 import com.kjune922.waterapi.facility.FacilityType;
 import com.kjune922.waterapi.inspection.InspectionReport;
 import com.kjune922.waterapi.inspection.InspectionReportService;
+import com.kjune922.waterapi.user.AppUserRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,6 +42,7 @@ class AiAccuracyDashboardTest {
     @Autowired InspectionReportService inspections;
     @Autowired AiAnalysisService analyses;
     @Autowired DashboardService dashboard;
+    @Autowired AppUserRepository users;
 
     private Facility facility;
     private final List<Long> inspectionIds = new ArrayList<>();
@@ -80,6 +82,6 @@ class AiAccuracyDashboardTest {
 
         AiAnalysisConfirmForm form = AiAnalysisConfirmForm.from(original);
         form.setRiskLevel(confirmedRisk);
-        analyses.confirm(report.getId(), original.getId(), form);
+        analyses.confirm(report.getId(), original.getId(), form, users.findByUsername("inspector1").orElseThrow().getId());
     }
 }
