@@ -58,6 +58,11 @@
         <button type="submit">상태 변경</button>
     </form>
 </section>
+<!-- 다른 사람이 이 점검일지의 분석을 확정하면 WebSocket으로 받은 알림을 여기에 보여준다 -->
+<div id="confirm-notice" class="panel notice" role="status" aria-live="polite" hidden>
+    <p id="confirm-notice-text"></p>
+    <a th:href="@{/inspections/{id}(id=${inspection.id})}">새로고침해서 확정 내용 보기</a>
+</div>
 <div class="section-heading">
     <h2>AI 분석 결과</h2>
     <span th:replace="~{fragments/header :: stubMode}"></span>
@@ -82,7 +87,7 @@
             <dt>분석 시각</dt><dd th:text="${#temporals.format(analysis.analyzedAt, 'yyyy-MM-dd HH:mm:ss')}"></dd>
         </dl>
     </section>
-    <form class="panel review" th:if="${analysis.reviewStatus.name() == 'PENDING_REVIEW'}"
+    <form id="confirm-form" class="panel review" th:if="${analysis.reviewStatus.name() == 'PENDING_REVIEW'}"
           th:action="@{/inspections/{id}/analysis/{aid}/confirm(id=${inspection.id},aid=${analysis.id})}"
           th:object="${confirmForm}" method="post">
         <h3>결과 검토</h3>
@@ -130,5 +135,7 @@
 </div>
 <a class="back" th:href="@{/inspections}">← 점검일지 목록</a>
 </main>
+<script th:src="@{/js/vendor/stomp.umd.min.js}"></script>
+<script th:src="@{/js/confirm-notice.js}" th:attr="data-inspection-id=${inspection.id}"></script>
 </body>
 </html>
