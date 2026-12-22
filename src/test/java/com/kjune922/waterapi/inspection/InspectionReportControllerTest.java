@@ -1,7 +1,11 @@
 package com.kjune922.waterapi.inspection;
 
 import com.kjune922.waterapi.analysis.AiAnalysisService;
+import com.kjune922.waterapi.exception.InsufficientObservationException;
 import com.kjune922.waterapi.exception.OpenAiAnalysisException;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.junit.jupiter.api.extension.ExtendWith;
 import com.kjune922.waterapi.facility.Facility;
 import com.kjune922.waterapi.facility.FacilityService;
 import com.kjune922.waterapi.facility.FacilityType;
@@ -32,6 +36,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+@ExtendWith(OutputCaptureExtension.class) // 로그 내용을 확인하기 위해
 @WebMvcTest(InspectionReportController.class)
 @Import(SecurityConfig.class) // 실제 보안 설정을 그대로 켜고 테스트
 @WithMockUser(roles = "ADMIN") // 컨트롤러 동작을 보는 테스트라 모든 권한이 있는 관리자로 로그인
@@ -146,6 +151,27 @@ class InspectionReportControllerTest {
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("검토 결과 확정"))));
         mockMvc.perform(get("/inspections/1").session(session))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("AI 분석 전")));
+    }
+
+    @Test
+    void 인증_실패는_입력_보완이_아니라_관리자_문의로_안내하고_원인을_로그에_남긴다(CapturedOutput output) throws Exception {
+        given(aiAnalysisService.analyzeInspection(1L)).willThrow(new OpenAiAnalysisException(
+                OpenAiAnalysisException.Reason.AUTHENTICATION, "OpenAI 인증 실패: status=401. API 키를 확인하세요."));
+        mockMvc.perform(post("/inspections/1/analysis").with(csrf()))
+                .andExpect(redirectedUrl("/inspections/1"))
+                .andExpect(flash().attribute("analysisMessage", org.hamcrest.Matchers.containsString("관리자에게 문의")))
+                .andExpect(flash().attribute("analysisMessage", org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("입력 보완"))));
+        org.assertj.core.api.Assertions.assertThat(output.getOut())
+                .contains("AI 분석 실패: inspectionId=1, reason=AUTHENTICATION")
+                .contains("status=401");
+    }
+
+    @Test
+    void 관찰_정보_부족만_입력_보완_필요로_안내한다() throws Exception {
+        given(aiAnalysisService.analyzeInspection(1L)).willThrow(
+                new InsufficientObservationException("시설 상태나 관찰한 이상을 구체적으로 입력한 뒤 분석해 주세요."));
+        mockMvc.perform(post("/inspections/1/analysis").with(csrf()))
+                .andExpect(flash().attribute("analysisMessage", org.hamcrest.Matchers.startsWith("입력 보완 필요, ")));
     }
 
     private Facility pump() {

@@ -5,6 +5,7 @@ import com.kjune922.waterapi.analysis.AiAnalysisConfirmForm;
 import com.kjune922.waterapi.analysis.AiAnalysisService;
 import com.kjune922.waterapi.analysis.AnalysisReviewStatus;
 import com.kjune922.waterapi.exception.AlreadyConfirmedException;
+import com.kjune922.waterapi.exception.InsufficientObservationException;
 import com.kjune922.waterapi.exception.OpenAiAnalysisException;
 import com.kjune922.waterapi.exception.ResourceNotFoundException;
 import com.kjune922.waterapi.facility.Facility;
@@ -13,6 +14,7 @@ import com.kjune922.waterapi.user.LoginUser;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -29,6 +31,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
 
+@Slf4j
 @Controller
 @RequiredArgsConstructor
 @RequestMapping("/inspections")
@@ -222,8 +225,11 @@ public class InspectionReportController {
         try {
             aiAnalysisService.analyzeInspection(id);
         } catch (OpenAiAnalysisException failure) {
-            redirect.addFlashAttribute("analysisMessage", "AI 분석 실패!! 다시 시도해 주세요");
-        } catch (IllegalArgumentException insufficient) {
+            // 화면에는 원인에 맞는 안내만, 로그에는 원인과 상세 내용(상태 코드, 원래 예외)을 남긴다
+            log.warn("AI 분석 실패: inspectionId={}, reason={}, message={}",
+                    id, failure.getReason(), failure.getMessage(), failure);
+            redirect.addFlashAttribute("analysisMessage", failure.getReason().userMessage());
+        } catch (InsufficientObservationException insufficient) {
             redirect.addFlashAttribute("analysisMessage", "입력 보완 필요, " + insufficient.getMessage());
         }
         return "redirect:/inspections/" + id;

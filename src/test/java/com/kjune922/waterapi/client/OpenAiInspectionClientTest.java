@@ -1,6 +1,8 @@
 package com.kjune922.waterapi.client;
 
+import com.kjune922.waterapi.exception.InsufficientObservationException;
 import com.kjune922.waterapi.exception.OpenAiAnalysisException;
+import com.kjune922.waterapi.exception.OpenAiAnalysisException.Reason;
 import com.kjune922.waterapi.domain.RiskLevel;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -42,7 +44,37 @@ class OpenAiInspectionClientTest {
         server.expect(requestTo("https://api.openai.com/v1/responses"))
                 .andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS));
         assertThatThrownBy(() -> client.analyze("진동 발생"))
-                .isInstanceOf(OpenAiAnalysisException.class);
+                .isInstanceOf(OpenAiAnalysisException.class)
+                .extracting("reason").isEqualTo(Reason.RATE_LIMIT);
+        server.verify();
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({
+            "401, AUTHENTICATION",   // API 키가 틀림
+            "403, AUTHENTICATION",   // 권한 없음
+            "400, CONFIGURATION",    // 모델 이름이나 요청 형식 오류
+            "404, CONFIGURATION",
+            "500, SERVER",
+            "503, SERVER"
+    })
+    void HTTP_상태_코드에_따라_실패_원인을_나눈다(int status, Reason expected) {
+        server.expect(requestTo("https://api.openai.com/v1/responses"))
+                .andRespond(withStatus(HttpStatus.valueOf(status)));
+        assertThatThrownBy(() -> client.analyze("진동 발생"))
+                .isInstanceOf(OpenAiAnalysisException.class)
+                .hasMessageContaining(String.valueOf(status))
+                .extracting("reason").isEqualTo(expected);
+        server.verify();
+    }
+
+    @Test
+    void 연결_실패는_네트워크_문제로_나눈다() {
+        server.expect(requestTo("https://api.openai.com/v1/responses"))
+                .andRespond(withException(new java.net.SocketTimeoutException("read timed out")));
+        assertThatThrownBy(() -> client.analyze("진동 발생"))
+                .isInstanceOf(OpenAiAnalysisException.class)
+                .extracting("reason").isEqualTo(Reason.NETWORK);
         server.verify();
     }
 
@@ -62,7 +94,8 @@ class OpenAiInspectionClientTest {
         server.expect(requestTo("https://api.openai.com/v1/responses"))
                 .andRespond(withSuccess("not-json", MediaType.APPLICATION_JSON));
         assertThatThrownBy(() -> client.analyze("입력"))
-                .isInstanceOf(OpenAiAnalysisException.class);
+                .isInstanceOf(OpenAiAnalysisException.class)
+                .extracting("reason").isEqualTo(Reason.INVALID_RESPONSE);
         server.verify();
     }
 
@@ -71,7 +104,7 @@ class OpenAiInspectionClientTest {
         server.expect(requestTo("https://api.openai.com/v1/responses"))
                 .andRespond(withSuccess(responseWithText("{\"analyzable\":false,\"analysis\":null}"), MediaType.APPLICATION_JSON));
         assertThatThrownBy(() -> client.analyze("점검했습니다"))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(InsufficientObservationException.class)
                 .hasMessageContaining("관찰 정보가 부족");
         server.verify();
     }
