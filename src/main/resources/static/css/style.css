@@ -137,3 +137,8 @@ dd { margin: 0; }
 .login-info { color: var(--muted); }
 .demo-accounts { max-width: 720px; margin-top: 20px; }
 .demo-accounts table { min-width: 0; }
+
+/* 확정 알림 */
+.notice { border-color: var(--violet); margin-bottom: 20px; }
+.notice[hidden] { display: none; }
+.notice p { margin: 0 0 8px; font-weight: 700; }

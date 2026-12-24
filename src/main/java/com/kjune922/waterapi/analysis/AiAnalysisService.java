@@ -9,11 +9,13 @@ import com.kjune922.waterapi.exception.OpenAiAnalysisException;
 import com.kjune922.waterapi.exception.ResourceNotFoundException;
 import com.kjune922.waterapi.inspection.InspectionReport;
 import com.kjune922.waterapi.inspection.InspectionReportRepository;
+import com.kjune922.waterapi.notification.AnalysisConfirmedEvent;
 import com.kjune922.waterapi.user.AppUser;
 import com.kjune922.waterapi.user.AppUserRepository;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -36,6 +38,7 @@ public class AiAnalysisService {
     private final InspectionAiClient inspectionAiClient;
     private final AnalysisResultWriter resultWriter;
     private final AppUserRepository appUserRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(propagation = Propagation.NEVER)
     public AiAnalysis analyzeInspection(Long inspectionReportId) {
@@ -83,6 +86,8 @@ public class AiAnalysisService {
                 form.getAbnormalityType(), form.getRiskLevel(), form.getRecommendedAction(), LocalDateTime.now(),
                 confirmedBy);
         if (changed == 1) {
+            // 확정 알림. 지금 바로 보내지 않고, 이 트랜잭션이 커밋된 뒤 ConfirmationNoticeSender가 보낸다.
+            eventPublisher.publishEvent(new AnalysisConfirmedEvent(inspectionId, confirmedByUserId, form.getRiskLevel()));
             return;
         }
         if (aiAnalysisRepository.existsByIdAndInspectionReportId(analysisId, inspectionId)) {
