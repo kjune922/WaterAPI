@@ -1,5 +1,7 @@
 package com.kjune922.waterapi.analysis;
 
+import com.kjune922.waterapi.exception.InsufficientObservationException;
+
 import com.kjune922.waterapi.inspection.*;
 
 public final class AnalysisInput {
@@ -38,7 +40,7 @@ public final class AnalysisInput {
         return letters.length() >= 2 && !letters.matches("(.)\\1*");
     }
 
-    private static IllegalArgumentException missingObservation() {
-        return new IllegalArgumentException("시설 상태나 관찰한 이상을 구체적으로 입력한 뒤 분석해 주세요.");
+    private static InsufficientObservationException missingObservation() {
+        return new InsufficientObservationException("시설 상태나 관찰한 이상을 구체적으로 입력한 뒤 분석해 주세요.");
     }
 }

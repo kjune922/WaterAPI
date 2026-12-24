@@ -39,6 +39,12 @@ public class OpenAiConfig {
         if(apikey == null || apikey.isBlank()){
             throw new IllegalArgumentException("OPENAI_API_KEY 환경변수가 필요합니다.");
         }
+        // 키를 복사하거나 Git Bash에서 입력할 때 끝에 줄바꿈(\r, \n)이나 공백이 붙는 경우가 있다.
+        // 그대로 쓰면 요청 헤더를 만들 때 실패하므로 앞뒤 공백을 지우고, 중간에 공백이 있으면 서버를 켤 때 바로 알린다.
+        apikey = apikey.strip();
+        if (apikey.chars().anyMatch(Character::isWhitespace)) {
+            throw new IllegalArgumentException("OPENAI_API_KEY 값 중간에 공백이나 줄바꿈이 들어 있습니다. 키를 다시 확인해 주세요.");
+        }
 
         HttpClient httpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(5))

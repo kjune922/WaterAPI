@@ -1,6 +1,8 @@
 package com.kjune922.waterapi.client;
 
+import com.kjune922.waterapi.exception.InsufficientObservationException;
 import com.kjune922.waterapi.exception.OpenAiAnalysisException;
+import com.kjune922.waterapi.exception.OpenAiAnalysisException.Reason;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -9,6 +11,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClientException;
 
 import java.util.List;
@@ -60,7 +65,7 @@ public class OpenAiInspectionClient
 
             if (responseBody == null ||
                     responseBody.isBlank()) {
-                throw new OpenAiAnalysisException(
+                throw new OpenAiAnalysisException(Reason.INVALID_RESPONSE,
                         "OpenAI 응답이 비어 있습니다."
                 );
             }
@@ -75,22 +80,43 @@ public class OpenAiInspectionClient
 
             JsonNode result = objectMapper.readTree(analysisJson);
             if (!result.path("analyzable").isBoolean()) {
-                throw new OpenAiAnalysisException("AI 응답에 분석 가능 여부가 없습니다.");
+                throw new OpenAiAnalysisException(Reason.INVALID_RESPONSE, "AI 응답에 분석 가능 여부가 없습니다.");
             }
             if (!result.path("analyzable").asBoolean()) {
-                throw new IllegalArgumentException("분석할 관찰 정보가 부족합니다. 시설 상태, 증상 또는 측정 결과를 보완해 주세요.");
+                throw new InsufficientObservationException("분석할 관찰 정보가 부족합니다. 시설 상태, 증상 또는 측정 결과를 보완해 주세요.");
             }
             JsonNode analysis = result.path("analysis");
             if (!analysis.isObject()) {
-                throw new OpenAiAnalysisException("AI 응답에 분석 결과가 없습니다.");
+                throw new OpenAiAnalysisException(Reason.INVALID_RESPONSE, "AI 응답에 분석 결과가 없습니다.");
             }
             return objectMapper.readValue(analysis.toString(), InspectionAnalysisResponse.class);
-        } catch (RestClientException |
-                 JacksonException e) {
-            throw new OpenAiAnalysisException(
-                    "OpenAI 분석 요청에 실패했습니다.",
-                    e
-            );
+        } catch (InsufficientObservationException e) {
+            // 관찰 정보 부족은 사용자 입력 문제라 그대로 올려 보낸다 (아래 IllegalArgumentException에 섞이지 않게 먼저 잡음)
+            throw e;
+        } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden e) {
+            throw new OpenAiAnalysisException(Reason.AUTHENTICATION,
+                    "OpenAI 인증 실패: status=" + e.getStatusCode().value() + ". API 키를 확인하세요.", e);
+        } catch (HttpClientErrorException.TooManyRequests e) {
+            throw new OpenAiAnalysisException(Reason.RATE_LIMIT,
+                    "OpenAI 사용량 제한: status=429", e);
+        } catch (HttpClientErrorException e) {
+            // 400, 404 등: 모델 이름이나 요청 형식 같은 설정 문제
+            throw new OpenAiAnalysisException(Reason.CONFIGURATION,
+                    "OpenAI 요청 거절: status=" + e.getStatusCode().value() + ". 모델 이름과 요청 형식을 확인하세요.", e);
+        } catch (HttpServerErrorException e) {
+            throw new OpenAiAnalysisException(Reason.SERVER,
+                    "OpenAI 서버 오류: status=" + e.getStatusCode().value(), e);
+        } catch (ResourceAccessException e) {
+            // 연결 실패, 응답 시간 초과
+            throw new OpenAiAnalysisException(Reason.NETWORK,
+                    "OpenAI 연결 실패 또는 시간 초과", e);
+        } catch (RestClientException | JacksonException e) {
+            throw new OpenAiAnalysisException(Reason.INVALID_RESPONSE,
+                    "OpenAI 응답을 읽지 못했습니다.", e);
+        } catch (IllegalArgumentException e) {
+            // 요청을 만드는 단계에서 생긴 오류. 예: API 키에 줄바꿈 같은 헤더에 쓸 수 없는 문자가 들어간 경우
+            throw new OpenAiAnalysisException(Reason.CONFIGURATION,
+                    "OpenAI 요청을 만들지 못했습니다. API 키 값을 확인하세요.", e);
         }
     }
 
@@ -226,7 +252,7 @@ public class OpenAiInspectionClient
             }
         }
 
-        throw new OpenAiAnalysisException(
+        throw new OpenAiAnalysisException(Reason.INVALID_RESPONSE,
                 "OpenAI 응답에서 분석 결과를 찾을 수 없습니다."
         );
     }

@@ -58,8 +58,11 @@ public class GlobalExceptionHandler {
             Model model
     ) {
         log.error(
-                "OpenAI 분석 실패: path={}",
-                request.getRequestURI()
+                "OpenAI 분석 실패: path={}, reason={}, message={}",
+                request.getRequestURI(),
+                exception.getReason(),
+                exception.getMessage(),
+                exception
         );
 
         addErrorAttributes(
